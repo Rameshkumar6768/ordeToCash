@@ -1,0 +1,439 @@
+﻿            <!-- TAB: SALES RETURNS (Stage 3) -->
+            @elseif($activeTab === 'sales-returns')
+                <div class="space-y-5">
+                    <div class="flex justify-between items-center">
+                        <div><h2 class="text-xl font-bold text-slate-900">Sales Returns</h2><p class="text-xs text-slate-500">Process returns with reverse FIFO costing. Credit note auto-generated.</p></div>
+                        <span class="text-xs bg-rose-50 border border-rose-200 text-rose-700 px-3 py-1 rounded-full font-medium">Stage 3</span>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4"><i class="fa-solid fa-rotate-left text-rose-500 mr-1"></i>Process New Return</h3>
+                        <form action="{{ route('web.returns.create') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            @csrf
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Invoice</label>
+                                <select name="invoice_id" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+                                    <option value="">Select Invoice</option>
+                                    @foreach($invoices->where('is_opening', false) as $inv)
+                                        <option value="{{ $inv->id }}">{{ $inv->invoice_number }} - {{ $inv->customer->name }}</option>
+                                    @endforeach
+                                </select></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Invoice Item ID</label>
+                                <input type="number" name="invoice_item_id" placeholder="See reference table below" required min="1"
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Return Qty</label>
+                                <input type="number" name="return_qty" placeholder="e.g. 5" step="0.001" min="0.001" required
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Return to Warehouse</label>
+                                <select name="warehouse_id" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+                                    <option value="">Select Warehouse</option>
+                                    @foreach($warehouses as $wh)<option value="{{ $wh->id }}">{{ $wh->code }} - {{ $wh->name }}</option>@endforeach
+                                </select></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Return Date</label>
+                                <input type="date" name="return_date" value="2026-11-23" required
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+                                <input type="text" name="notes" placeholder="Reason for return"
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div class="md:col-span-3">
+                                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 rounded-lg text-sm font-semibold shadow-sm transition-colors">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i> Process Return & Issue Credit Note
+                                </button></div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-3">Returns ({{ $customerReturns->count() }})</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Return #</th><th class="py-3 px-4">Date</th><th class="py-3 px-4">Customer</th>
+                                    <th class="py-3 px-4">Invoice</th><th class="py-3 px-4">Warehouse</th>
+                                    <th class="py-3 px-4 text-right">Value</th><th class="py-3 px-4">Credit Note</th><th class="py-3 px-4">Items</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($customerReturns as $ret)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-mono font-bold text-rose-700">{{ $ret->return_number }}</td>
+                                            <td class="py-3 px-4 text-slate-500">{{ $ret->return_date->format('Y-m-d') }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $ret->customer->name }}</td>
+                                            <td class="py-3 px-4 font-mono text-indigo-700">{{ $ret->invoice->invoice_number }}</td>
+                                            <td class="py-3 px-4">{{ $ret->warehouse->code }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold">&#8377;{{ number_format($ret->items->sum('total_amount'), 2) }}</td>
+                                            <td class="py-3 px-4">
+                                                @if($ret->creditNote)
+                                                    <span class="font-mono text-emerald-700 font-bold">{{ $ret->creditNote->credit_note_number }}</span>
+                                                    <div class="text-slate-500">(&#8377;{{ number_format($ret->creditNote->total_amount, 2) }})</div>
+                                                @else <span class="text-slate-400">-</span> @endif
+                                            </td>
+                                            <td class="py-3 px-4">
+                                                @foreach($ret->items as $ri)<div class="text-[11px]">{{ $ri->product->sku }}: {{ $ri->returned_qty }} u | COGS &#8377;{{ number_format($ri->restored_cogs, 2) }}</div>@endforeach
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="8" class="text-center py-6 text-slate-400">No returns yet.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-200 p-5">
+                        <h3 class="text-xs font-bold text-slate-600 uppercase mb-3">Invoice Line Items Reference</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-white text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-2 px-3">Item ID</th><th class="py-2 px-3">Invoice</th><th class="py-2 px-3">Product</th>
+                                    <th class="py-2 px-3 text-right">Qty</th><th class="py-2 px-3 text-right">Unit Price</th><th class="py-2 px-3 text-right">Returned</th>
+                                </tr></thead>
+                                <tbody class="divide-y">
+                                    @foreach($invoices->where('is_opening', false) as $inv)
+                                        @foreach($inv->items as $ii)
+                                            <tr class="hover:bg-white">
+                                                <td class="py-2 px-3 font-mono font-bold text-indigo-700">#{{ $ii->id }}</td>
+                                                <td class="py-2 px-3 font-mono text-slate-500 text-[11px]">{{ $inv->invoice_number }}</td>
+                                                <td class="py-2 px-3">{{ $ii->product->sku }} - {{ $ii->product->name }}</td>
+                                                <td class="py-2 px-3 text-right">{{ $ii->qty }}</td>
+                                                <td class="py-2 px-3 text-right">&#8377;{{ number_format($ii->unit_price, 2) }}</td>
+                                                <td class="py-2 px-3 text-right {{ $ii->returned_qty > 0 ? 'text-rose-600 font-bold' : 'text-slate-400' }}">{{ $ii->returned_qty }}</td>
+                                            </tr>
+                                        @endforeach
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            @elseif($activeTab === 'credit-notes')
+                <div class="space-y-5">
+                    <div class="flex justify-between items-center">
+                        <div><h2 class="text-xl font-bold text-slate-900">Credit Notes</h2><p class="text-xs text-slate-500">Auto-generated GST credit notes linked to customer returns.</p></div>
+                        <span class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1 rounded-full font-medium">Stage 3</span>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">CN #</th><th class="py-3 px-4">Date</th><th class="py-3 px-4">Customer</th>
+                                    <th class="py-3 px-4">Invoice</th><th class="py-3 px-4">Return #</th>
+                                    <th class="py-3 px-4 text-right">Taxable</th><th class="py-3 px-4 text-right">GST</th><th class="py-3 px-4 text-right">Total</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($creditNotes as $cn)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-mono font-bold text-emerald-700">{{ $cn->credit_note_number }}</td>
+                                            <td class="py-3 px-4 text-slate-500">{{ $cn->credit_note_date->format('Y-m-d') }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $cn->customer->name }}</td>
+                                            <td class="py-3 px-4 font-mono text-indigo-700">{{ $cn->invoice->invoice_number }}</td>
+                                            <td class="py-3 px-4 font-mono text-rose-700">{{ $cn->customerReturn?->return_number ?? '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($cn->taxable_amount, 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($cn->cgst_amount + $cn->sgst_amount + $cn->igst_amount, 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold">&#8377;{{ number_format($cn->total_amount, 2) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="8" class="text-center py-6 text-slate-400">No credit notes yet.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            @elseif($activeTab === 'payments')
+                <div class="space-y-5">
+                    <div class="flex justify-between items-center">
+                        <div><h2 class="text-xl font-bold text-slate-900">Customer Payments</h2><p class="text-xs text-slate-500">Record receipts. Unallocated amount kept as advance, auto-applied to future invoices.</p></div>
+                        <span class="text-xs bg-blue-50 border border-blue-200 text-blue-700 px-3 py-1 rounded-full font-medium">Stage 3</span>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-4"><i class="fa-solid fa-money-bill-wave text-blue-500 mr-1"></i>Record Payment</h3>
+                        <form action="{{ route('web.payments.create') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            @csrf
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Customer</label>
+                                <select name="customer_id" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+                                    <option value="">Select Customer</option>
+                                    @foreach($customers as $c)<option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>@endforeach
+                                </select></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Amount (&#8377;)</label>
+                                <input type="number" name="amount" placeholder="e.g. 10000" step="0.01" min="0.01" required
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Payment Date</label>
+                                <input type="date" name="payment_date" value="2026-11-23" required
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Payment Mode</label>
+                                <select name="payment_mode" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none">
+                                    <option>NEFT</option><option>RTGS</option><option>IMPS</option><option>CHEQUE</option><option>CASH</option><option>UPI</option>
+                                </select></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Reference / UTR</label>
+                                <input type="text" name="reference_number" placeholder="Bank UTR or cheque #"
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+                                <input type="text" name="notes" placeholder="Optional remarks"
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-400 outline-none"></div>
+                            <div class="md:col-span-3">
+                                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold shadow-sm transition-colors">
+                                    <i class="fa-solid fa-check mr-1"></i> Record & Auto-Allocate
+                                </button></div>
+                        </form>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-3">Payments ({{ $payments->count() }})</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Payment #</th><th class="py-3 px-4">Date</th><th class="py-3 px-4">Customer</th>
+                                    <th class="py-3 px-4">Mode</th><th class="py-3 px-4 text-right">Total</th>
+                                    <th class="py-3 px-4 text-right">Allocated</th><th class="py-3 px-4 text-right">Advance</th><th class="py-3 px-4">Allocations</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($payments as $pay)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-mono font-bold text-blue-700">{{ $pay->payment_number }}</td>
+                                            <td class="py-3 px-4 text-slate-500">{{ $pay->payment_date->format('Y-m-d') }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $pay->customer->name }}</td>
+                                            <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-bold">{{ $pay->payment_mode }}</span></td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold">&#8377;{{ number_format($pay->total_amount, 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-emerald-700">&#8377;{{ number_format($pay->allocated_amount, 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-amber-600">&#8377;{{ number_format($pay->unallocated_amount, 2) }}</td>
+                                            <td class="py-3 px-4">
+                                                @foreach($pay->allocations as $alloc)<div class="text-[11px] text-slate-600">{{ $alloc->invoice->invoice_number }}: &#8377;{{ number_format($alloc->allocated_amount, 2) }}</div>@endforeach
+                                                @if($pay->allocations->isEmpty())<span class="text-slate-400 text-[11px]">Advance only</span>@endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="8" class="text-center py-6 text-slate-400">No payments recorded yet.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            @elseif($activeTab === 'payment-allocations')
+                <div class="space-y-5">
+                    <div class="flex justify-between items-center">
+                        <div><h2 class="text-xl font-bold text-slate-900">Payment Allocations</h2><p class="text-xs text-slate-500">Detailed view of which payment applied to which invoice.</p></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Payment #</th><th class="py-3 px-4">Customer</th><th class="py-3 px-4">Invoice #</th>
+                                    <th class="py-3 px-4">Date</th><th class="py-3 px-4 text-right">Allocated</th>
+                                    <th class="py-3 px-4 text-right">Invoice Outstanding</th><th class="py-3 px-4 text-center">Status</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @php $allAllocations = $payments->flatMap(fn($p) => $p->allocations->map(fn($a) => ['payment' => $p, 'alloc' => $a])); @endphp
+                                    @forelse($allAllocations as $row)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-mono font-bold text-blue-700">{{ $row['payment']->payment_number }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $row['payment']->customer->name }}</td>
+                                            <td class="py-3 px-4 font-mono text-indigo-700">{{ $row['alloc']->invoice->invoice_number }}</td>
+                                            <td class="py-3 px-4 text-slate-500">{{ $row['alloc']->allocation_date->format('Y-m-d') }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold text-emerald-700">&#8377;{{ number_format($row['alloc']->allocated_amount, 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($row['alloc']->invoice->outstanding_amount, 2) }}</td>
+                                            <td class="py-3 px-4 text-center">
+                                                @php $s = $row['alloc']->invoice->status; @endphp
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $s === 'PAID' ? 'bg-emerald-100 text-emerald-800' : ($s === 'PARTIAL' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">{{ $s }}</span>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="7" class="text-center py-6 text-slate-400">No allocations yet.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            @elseif($activeTab === 'customer-balances')
+                <div class="space-y-5">
+                    <div class="flex justify-between items-center">
+                        <div><h2 class="text-xl font-bold text-slate-900">Customer Ledger</h2><p class="text-xs text-slate-500">Running balance per customer — invoices (DR), payments and credit notes (CR).</p></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Date</th><th class="py-3 px-4">Customer</th><th class="py-3 px-4">Type</th>
+                                    <th class="py-3 px-4">Reference</th><th class="py-3 px-4 text-right">DR</th>
+                                    <th class="py-3 px-4 text-right">CR</th><th class="py-3 px-4 text-right">Balance</th><th class="py-3 px-4">Notes</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($ledgerEntries as $entry)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 text-slate-500">{{ $entry->entry_date->format('Y-m-d') }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $entry->customer->name }}</td>
+                                            <td class="py-3 px-4">
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $entry->transaction_type === 'INVOICE' ? 'bg-indigo-100 text-indigo-800' : ($entry->transaction_type === 'PAYMENT' ? 'bg-emerald-100 text-emerald-800' : ($entry->transaction_type === 'CREDIT_NOTE' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')) }}">{{ $entry->transaction_type }}</span>
+                                            </td>
+                                            <td class="py-3 px-4 font-mono">{{ $entry->reference_number }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-rose-700">{{ $entry->debit_amount > 0 ? '&#8377;'.number_format($entry->debit_amount, 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-emerald-700">{{ $entry->credit_amount > 0 ? '&#8377;'.number_format($entry->credit_amount, 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold {{ $entry->running_balance > 0 ? 'text-rose-700' : 'text-emerald-700' }}">
+                                                &#8377;{{ number_format(abs($entry->running_balance), 2) }} {{ $entry->running_balance > 0 ? 'DR' : 'CR' }}
+                                            </td>
+                                            <td class="py-3 px-4 text-slate-500 italic text-[11px]">{{ $entry->notes }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="8" class="text-center py-6 text-slate-400">No ledger entries yet.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            @elseif($activeTab === 'reports-analytics')
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div><h2 class="text-xl font-bold text-slate-900">Reports & Analytics</h2><p class="text-xs text-slate-500">Stock valuation (FIFO), gross margin, ageing, and backorders.</p></div>
+                    </div>
+                    <!-- Ageing -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1">Debtors Ageing Report</h3>
+                        <p class="text-xs text-slate-500 mb-4">As of {{ $ageingReport['as_of_date'] }}.</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Customer</th><th class="py-3 px-4 text-right">Not Due</th>
+                                    <th class="py-3 px-4 text-right">0-30 Days</th><th class="py-3 px-4 text-right">31-60 Days</th>
+                                    <th class="py-3 px-4 text-right">61-90 Days</th><th class="py-3 px-4 text-right">90+ Days</th>
+                                    <th class="py-3 px-4 text-right font-bold">Total</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($ageingReport['rows'] as $row)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-medium">{{ $row['customer_name'] }} <span class="text-slate-400">({{ $row['customer_code'] }})</span></td>
+                                            <td class="py-3 px-4 text-right font-mono">{{ $row['not_due'] > 0 ? '&#8377;'.number_format($row['not_due'], 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-amber-600">{{ $row['days_0_30'] > 0 ? '&#8377;'.number_format($row['days_0_30'], 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-orange-600">{{ $row['days_31_60'] > 0 ? '&#8377;'.number_format($row['days_31_60'], 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-rose-600">{{ $row['days_61_90'] > 0 ? '&#8377;'.number_format($row['days_61_90'], 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-red-700 font-bold">{{ $row['days_90_plus'] > 0 ? '&#8377;'.number_format($row['days_90_plus'], 2) : '-' }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">&#8377;{{ number_format($row['total_outstanding'], 2) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="7" class="text-center py-6 text-slate-400">No outstanding invoices.</td></tr>
+                                    @endforelse
+                                </tbody>
+                                @if(count($ageingReport['rows']) > 0)
+                                    <tfoot class="bg-slate-100 font-bold text-slate-700 border-t-2"><tr>
+                                        <td class="py-3 px-4">TOTAL</td>
+                                        <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($ageingReport['totals']['not_due'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-amber-600">&#8377;{{ number_format($ageingReport['totals']['days_0_30'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-orange-600">&#8377;{{ number_format($ageingReport['totals']['days_31_60'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-rose-600">&#8377;{{ number_format($ageingReport['totals']['days_61_90'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-red-700">&#8377;{{ number_format($ageingReport['totals']['days_90_plus'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-slate-900">&#8377;{{ number_format($ageingReport['totals']['total_outstanding'], 2) }}</td>
+                                    </tr></tfoot>
+                                @endif
+                            </table>
+                        </div>
+                    </div>
+                    <!-- Gross Margin -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1">Gross Margin Report</h3>
+                        <p class="text-xs text-slate-500 mb-4">Revenue (taxable) vs FIFO COGS per invoice.</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Invoice #</th><th class="py-3 px-4">Date</th><th class="py-3 px-4">Customer</th>
+                                    <th class="py-3 px-4 text-right">Revenue</th><th class="py-3 px-4 text-right">COGS</th>
+                                    <th class="py-3 px-4 text-right">Margin</th><th class="py-3 px-4 text-right">%</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($grossMarginReport['rows'] as $row)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-mono font-bold text-indigo-700">{{ $row['invoice_number'] }}</td>
+                                            <td class="py-3 px-4 text-slate-500">{{ $row['invoice_date'] }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $row['customer_name'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($row['revenue'], 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-rose-600">&#8377;{{ number_format($row['cogs'], 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold text-emerald-700">&#8377;{{ number_format($row['gross_margin'], 2) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold {{ $row['margin_pct'] >= 20 ? 'text-emerald-700' : 'text-amber-600' }}">{{ $row['margin_pct'] }}%</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="7" class="text-center py-6 text-slate-400">No invoices yet.</td></tr>
+                                    @endforelse
+                                </tbody>
+                                @if(count($grossMarginReport['rows']) > 0)
+                                    <tfoot class="bg-slate-100 font-bold border-t-2"><tr>
+                                        <td class="py-3 px-4" colspan="3">TOTAL</td>
+                                        <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($grossMarginReport['total_revenue'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-rose-600">&#8377;{{ number_format($grossMarginReport['total_cogs'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono text-emerald-700">&#8377;{{ number_format($grossMarginReport['total_margin'], 2) }}</td>
+                                        <td class="py-3 px-4 text-right font-mono">{{ $grossMarginReport['total_margin_pct'] }}%</td>
+                                    </tr></tfoot>
+                                @endif
+                            </table>
+                        </div>
+                    </div>
+                    <!-- Stock Valuation -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1">Stock Valuation (FIFO)</h3>
+                        <p class="text-xs text-slate-500 mb-4">Total FIFO remaining value per warehouse per product.</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Warehouse</th><th class="py-3 px-4">SKU</th><th class="py-3 px-4">Product</th>
+                                    <th class="py-3 px-4 text-right">Qty</th><th class="py-3 px-4 text-right">Avg Unit Cost</th><th class="py-3 px-4 text-right">Total Value</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($stockValuationReport['rows'] as $row)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-bold text-slate-800">{{ $row['warehouse_code'] }}</td>
+                                            <td class="py-3 px-4 font-mono text-indigo-700">{{ $row['sku'] }}</td>
+                                            <td class="py-3 px-4">{{ $row['product_name'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">{{ $row['total_qty'] }} {{ $row['unit'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">&#8377;{{ number_format($row['avg_unit_cost'], 4) }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold text-emerald-700">&#8377;{{ number_format($row['total_value'], 2) }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="6" class="text-center py-6 text-slate-400">No FIFO layers found.</td></tr>
+                                    @endforelse
+                                </tbody>
+                                @if(count($stockValuationReport['rows']) > 0)
+                                    <tfoot class="bg-slate-100 font-bold border-t-2"><tr>
+                                        <td class="py-3 px-4" colspan="5">GRAND TOTAL</td>
+                                        <td class="py-3 px-4 text-right font-mono text-emerald-700">&#8377;{{ number_format($stockValuationReport['grand_total_value'], 2) }}</td>
+                                    </tr></tfoot>
+                                @endif
+                            </table>
+                        </div>
+                    </div>
+                    <!-- Backorder List -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-sm font-bold text-slate-800 mb-1">Backorder List</h3>
+                        <p class="text-xs text-slate-500 mb-4">Confirmed orders with outstanding backordered quantities.</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b"><tr>
+                                    <th class="py-3 px-4">Order #</th><th class="py-3 px-4">Date</th><th class="py-3 px-4">Customer</th>
+                                    <th class="py-3 px-4">SKU</th><th class="py-3 px-4">Product</th>
+                                    <th class="py-3 px-4 text-right">Ordered</th><th class="py-3 px-4 text-right">Shipped</th><th class="py-3 px-4 text-right text-amber-700">Backordered</th>
+                                </tr></thead>
+                                <tbody class="divide-y text-slate-700">
+                                    @forelse($backorderReport['rows'] as $row)
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-3 px-4 font-mono font-bold text-indigo-700">{{ $row['order_number'] }}</td>
+                                            <td class="py-3 px-4 text-slate-500">{{ $row['order_date'] }}</td>
+                                            <td class="py-3 px-4 font-medium">{{ $row['customer_name'] }}</td>
+                                            <td class="py-3 px-4 font-mono">{{ $row['sku'] }}</td>
+                                            <td class="py-3 px-4">{{ $row['product_name'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono">{{ $row['ordered_qty'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono text-emerald-700">{{ $row['shipped_qty'] }}</td>
+                                            <td class="py-3 px-4 text-right font-mono font-bold text-amber-700">{{ $row['backordered_qty'] }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="8" class="text-center py-6 text-emerald-600 font-semibold">No backorders. All orders fulfilled.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            @else
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center space-y-3">
+                    <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center text-2xl mx-auto"><i class="fa-solid fa-code"></i></div>
+                    <h3 class="text-base font-bold text-slate-900 uppercase tracking-wide">{{ str_replace('-', ' ', $activeTab) }}</h3>
+                    <div class="pt-2"><a href="{{ route('dashboard', ['tab' => 'sales-orders']) }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">&larr; Back to Sales Orders</a></div>
+                </div>
+            @endif

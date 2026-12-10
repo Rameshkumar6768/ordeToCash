@@ -1,0 +1,229 @@
+{
+	"info": {
+		"_postman_id": "b3e6481a-6c23-4d20-9c66-b1c6d37299f2",
+		"name": "Order-to-Cash (O2C) - Full Postman Collection",
+		"description": "Complete Postman collection covering Stage 1 & Stage 2: Authentication, Sales Orders, Pricing & Promotions, Credit Control, Inventory Inwards, Shipments & FIFO COGS, and Gapless Tax Invoicing.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Login - Sales Executive (Gujarat)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"sales.gj@nova.test\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"]}
+					}
+				},
+				{
+					"name": "Login - Warehouse (Gujarat)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"wh.gj@nova.test\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"]}
+					}
+				},
+				{
+					"name": "Login - Accounts (Gujarat)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"accounts.gj@nova.test\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"]}
+					}
+				},
+				{
+					"name": "Login - Sales Manager (Gujarat)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"salesmgr.gj@nova.test\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"]}
+					}
+				},
+				{
+					"name": "Current Profile (/me)",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/me", "host": ["{{base_url}}"], "path": ["api", "me"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Sales Orders (M3, M4, M5)",
+			"item": [
+				{
+					"name": "List Company Orders",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/orders", "host": ["{{base_url}}"], "path": ["api", "orders"]}
+					}
+				},
+				{
+					"name": "Create Order - Scenario S1 (C001, 120 x P001)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"customer_id\": 1,\n    \"order_date\": \"2026-11-23\",\n    \"confirm\": true,\n    \"items\": [\n        {\n            \"product_id\": 1,\n            \"ordered_qty\": 120\n        }\n    ]\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/orders", "host": ["{{base_url}}"], "path": ["api", "orders"]}
+					}
+				},
+				{
+					"name": "Release Held Order (Sales Manager)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"comment\": \"Customer payment guaranteed by management\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/orders/1/release", "host": ["{{base_url}}"], "path": ["api", "orders", "1", "release"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Shipments & FIFO COGS (M6, M7)",
+			"item": [
+				{
+					"name": "List Shipments",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/shipments", "host": ["{{base_url}}"], "path": ["api", "shipments"]}
+					}
+				},
+				{
+					"name": "Dispatch Shipment (Scenario S1 - 120 x P001 @ WH-AMD)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"sales_order_id\": 1,\n    \"warehouse_id\": 1,\n    \"shipment_date\": \"2026-11-23\",\n    \"notes\": \"Dispatched per S1\",\n    \"items\": [\n        {\n            \"sales_order_item_id\": 1,\n            \"ship_qty\": 120\n        }\n    ]\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/shipments", "host": ["{{base_url}}"], "path": ["api", "shipments"]}
+					}
+				},
+				{
+					"name": "Get Shipment Details with FIFO Consumptions",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/shipments/1", "host": ["{{base_url}}"], "path": ["api", "shipments", "1"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Invoices & Gapless Numbering (M7)",
+			"item": [
+				{
+					"name": "List Company Invoices",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/invoices", "host": ["{{base_url}}"], "path": ["api", "invoices"]}
+					}
+				},
+				{
+					"name": "Generate Invoice from Shipment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"shipment_id\": 1,\n    \"invoice_date\": \"2026-11-23\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/invoices", "host": ["{{base_url}}"], "path": ["api", "invoices"]}
+					}
+				},
+				{
+					"name": "Get Invoice Details with Gross Margin",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/invoices/1", "host": ["{{base_url}}"], "path": ["api", "invoices", "1"]}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Inventory Ledger",
+			"item": [
+				{
+					"name": "Record Stock Inward",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"warehouse_id\": 2,\n    \"product_id\": 1,\n    \"qty\": 40,\n    \"unit_cost\": 58.0000,\n    \"inward_date\": \"2026-11-23\",\n    \"notes\": \"New arrival\"\n}"
+						},
+						"url": {"raw": "{{base_url}}/api/inventory/inward", "host": ["{{base_url}}"], "path": ["api", "inventory", "inward"]}
+					}
+				},
+				{
+					"name": "Get Stock Summary",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Accept", "value": "application/json"}],
+						"url": {"raw": "{{base_url}}/api/inventory/summary", "host": ["{{base_url}}"], "path": ["api", "inventory", "summary"]}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{"key": "base_url", "value": "http://localhost:8000"}
+	]
+}
